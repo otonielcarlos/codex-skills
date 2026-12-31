@@ -28,7 +28,9 @@ Supported edges: static ES imports, `export ... from`, literal `import('...')`, 
 
 Relative imports try exact paths, supported extensions and directory indexes. `.js`/`.jsx`/`.mjs`/`.cjs` specifiers also try corresponding TypeScript source extensions. This is a navigation heuristic, not the TypeScript compiler or a runtime module resolver. Extensionless resolution tries TS before JS; validate the source when both exist.
 
-For aliases, create `.repo-map.json` at the target root:
+The index reads `compilerOptions.paths` from the root `tsconfig.json`, including comments and trailing commas. Targets resolve relative to `baseUrl` when present, otherwise to the root. Only relative paths within the root are supported. Nested configs, `extends` and bare imports relying on `baseUrl` alone are not resolved automatically.
+
+To add aliases or override identical patterns, create `.repo-map.json` at the target root.
 
 ```json
 {
@@ -40,9 +42,9 @@ For aliases, create `.repo-map.json` at the target root:
 }
 ```
 
-Targets are root-relative, tried in order, and cannot escape the root. Exact patterns win; otherwise the longest matching wildcard prefix wins. Each pattern accepts at most one `*`. Config changes take effect on the next query.
+Targets in `.repo-map.json` are root-relative, tried in order, and cannot escape the root. Exact patterns win, followed by the longest matching wildcard prefix. Each pattern accepts at most one `*`. Config changes take effect on the next query.
 
-The index does not interpret `tsconfig.json`, package exports/imports, workspace packages, bundler aliases, or runtime loaders. Translate relevant mappings into `.repo-map.json`. Unmapped bare specifiers are labeled `external`; this can include internal workspace packages. Unresolved relative or configured-alias imports are labeled `unresolved`. Escaped static import strings are labeled `unsupported`; escaped call arguments are counted as `dynamic`. Absolute specifiers, computed paths, non-code assets, call binding, CommonJS export assignments and symbol-level reference resolution are outside this version's scope. Anonymous declarations without a declared name are not returned by `find`.
+The index does not interpret package exports/imports, workspace packages, bundler aliases, or runtime loaders. Translate relevant mappings into `.repo-map.json`. Unmapped bare specifiers are labeled `external`; this can include internal workspace packages. Unresolved relative or configured-alias imports are labeled `unresolved`. Escaped static import strings are labeled `unsupported`; escaped call arguments are counted as `dynamic`. Absolute specifiers, computed paths, non-code assets, call binding, CommonJS export assignments and symbol-level reference resolution are outside this version's scope. Anonymous declarations without a declared name are not returned by `find`.
 
 ## Validation
 

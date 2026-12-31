@@ -11,6 +11,7 @@ from collections import deque
 from contextlib import closing
 from pathlib import Path, PurePosixPath
 
+import json5
 import tree_sitter_javascript
 import tree_sitter_typescript
 from tree_sitter import Language, Parser
@@ -156,6 +157,35 @@ def normalize(path):
     return "/".join(parts)
 
 
+def tsconfig_aliases(root):
+    """Read root-level TypeScript paths without executing project tooling."""
+    config = root / "tsconfig.json"
+    if config.is_symlink() or not config.is_file() or config.stat().st_size > MAX_BYTES:
+        return {}
+    try:
+        data = json5.loads(config.read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError, RecursionError):
+        print("repo-map: could not read tsconfig.json, skipping its aliases", file=sys.stderr)
+        return {}
+    options = data.get("compilerOptions") if isinstance(data, dict) else None
+    if not isinstance(options, dict) or not isinstance(options.get("paths"), dict):
+        return {}
+    base = options.get("baseUrl", ".")
+    if not isinstance(base, str) or PurePosixPath(base).is_absolute() or "*" in base:
+        return {}
+    aliases = {}
+    for pattern, targets in options["paths"].items():
+        if not pattern or pattern.count("*") > 1 or not isinstance(targets, list):
+            continue
+        for target in targets:
+            if not isinstance(target, str) or not target or target.count("*") > pattern.count("*"):
+                continue
+            path = PurePosixPath(base) / target
+            if not path.is_absolute() and normalize(path) is not None:
+                aliases.setdefault(pattern, []).append(path.as_posix())
+    return aliases
+
+
 def candidates(base):
     suffix = PurePosixPath(base).suffix
     if suffix in {".js", ".jsx", ".mjs", ".cjs"}:
@@ -234,7 +264,7 @@ def connect(root):
 
 def refresh(db, root):
     paths = discover(root)
-    aliases = aliases_for(root)
+    aliases = {**tsconfig_aliases(root), **aliases_for(root)}
     previous = {row["path"]: row["digest"] for row in db.execute("SELECT path, digest FROM files")}
     extractor = None
     updated = 0

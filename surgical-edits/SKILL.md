@@ -10,6 +10,7 @@ Make the smallest correct change and preserve everything else.
 ## Rules
 
 - Treat the user's requested scope as a hard boundary.
+- Before editing, check for staged, unstaged and untracked work in affected files. Build on it without overwriting or reverting it.
 - Modify existing code in place; preserve correct surrounding code and behavior.
 - Add, remove, or replace only lines required by the task.
 - Preserve names, comments, formatting, ordering, imports, and abstractions unless the change requires otherwise.
@@ -36,6 +37,5 @@ Do not replace the entire function to add this line.
 
 Before finishing:
 
-- Inspect the final diff.
-- Remove delete-and-recreate edits, formatting churn, renames, reordered imports, and unrelated changes.
-- Verify every changed line is necessary for the requested result.
+- Compare the final diff with the starting state, including any changes made by others during the task.
+- Remove only your own unnecessary edits. Preserve other changes and their staging state.

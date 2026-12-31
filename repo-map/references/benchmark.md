@@ -27,6 +27,10 @@ python3 repo-map/scripts/compare_tokens.py /path/to/runs.jsonl --setup-tokens 15
 
 The script reports combined token totals, campaign savings including setup once, per-mode medians and correctness rates, median paired savings, excluded pairs and estimated break-even queries. It rejects duplicate records and malformed usage. Missing/incorrect pairs are excluded from savings but remain in correctness rates. A zero baseline gives an undefined savings percentage (`null`); a nonpositive median saving gives no break-even estimate (`null`). A zero setup cost with positive median savings gives break-even 0.
 
+`saved_input_tokens` and `saved_output_tokens` compare successful pairs before setup. Negative values indicate higher usage. The net total subtracts setup once.
+
+`saved_tokens = saved_input_tokens + saved_output_tokens − setup_tokens`
+
 `savings_percent = 100 × (1 − (repo_map_tokens + setup_tokens) / baseline_tokens)`
 
 Break-even assumes future tasks resemble this measured mix; it is an estimate, not a promise. Report cold and warm results and savings per task type alongside correctness rates. Token totals are not dollar costs: calculate those separately using the actual model rates and cached-input billing for each run.

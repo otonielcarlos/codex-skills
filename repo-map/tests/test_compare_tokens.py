@@ -14,6 +14,16 @@ def record(mode, tokens, run=1, correct=True):
 
 
 class CompareTokensTests(unittest.TestCase):
+    def test_more_output_can_cancel_input_savings(self):
+        result = module.compare([
+            {**record("baseline", 100), "output_tokens": 20},
+            {**record("repo-map", 70), "output_tokens": 50},
+            record("baseline", 500, 2), record("repo-map", 10, 2, False),
+        ], setup_tokens=5)
+        self.assertEqual(result["saved_input_tokens"], 30)
+        self.assertEqual(result["saved_output_tokens"], -30)
+        self.assertEqual(result["saved_tokens"], -5)
+
     def test_setup_is_counted_once_and_break_even_uses_paired_savings(self):
         result = module.compare([record("baseline", 100), record("repo-map", 60),
                                  record("baseline", 120, 2), record("repo-map", 80, 2)], 50)

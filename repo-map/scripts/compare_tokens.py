@@ -37,6 +37,9 @@ def compare(records, setup_tokens=0):
     def totals(record):
         return record["input_tokens"] + record["output_tokens"]
 
+    def saved(field):
+        return sum(pair["baseline"][field] - pair["repo-map"][field] for pair in included)
+
     baseline = [totals(pair["baseline"]) for pair in included]
     mapped = [totals(pair["repo-map"]) for pair in included]
     baseline_total = sum(baseline)
@@ -52,6 +55,7 @@ def compare(records, setup_tokens=0):
         "successful_pairs": len(included), "excluded_pairs": len(pairs) - len(included),
         "quality": quality,
         "baseline_tokens": baseline_total, "repo_map_tokens": sum(mapped),
+        "saved_input_tokens": saved("input_tokens"), "saved_output_tokens": saved("output_tokens"),
         "setup_tokens": setup_tokens, "saved_tokens": baseline_total - mapped_total,
         "savings_percent": round(100 * (1 - mapped_total / baseline_total), 2) if baseline_total else None,
         "median_baseline_tokens": median(baseline), "median_repo_map_tokens": median(mapped),
