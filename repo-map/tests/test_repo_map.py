@@ -86,6 +86,47 @@ class RepoMapTests(unittest.TestCase):
         self.assertEqual(result["index"]["updated"], 0)
         self.assertEqual(result["results"][0]["target"], "other/a.ts")
 
+    def test_tsconfig_paths_base_url_and_refresh(self):
+        self.write("app.ts", "import '@lib/user';\nimport 'settings';")
+        self.write("src/lib/user.ts", "export class User {}")
+        self.write("src/config/index.ts", "export const settings = {};")
+        config = self.write("tsconfig.json", """{
+            // Targets are relative to baseUrl.
+            "compilerOptions": {
+                "baseUrl": "./src",
+                "paths": {"@lib/*": ["missing/*", "lib/*"], "settings": ["./config"],},
+            },
+        }""")
+        rows = self.run_cli("deps", "app.ts")["results"]
+        self.assertEqual([row["target"] for row in rows], ["src/lib/user.ts", "src/config/index.ts"])
+        self.assertEqual(self.run_cli("impact", "src/lib/user.ts")["results"][0]["file"], "app.ts")
+        config.write_text('{"compilerOptions":{"paths":{"settings":["./src/lib/user"]}}}')
+        result = self.run_cli("deps", "app.ts")
+        self.assertEqual(result["index"]["updated"], 0)
+        self.assertEqual(result["results"][0]["status"], "external")
+        self.assertEqual(result["results"][1]["target"], "src/lib/user.ts")
+
+    def test_explicit_alias_overrides_only_the_same_tsconfig_pattern(self):
+        self.write("app.ts", "import '@/a';\nimport 'shared';")
+        self.write("src/a.ts", "export const a = 1;")
+        self.write("other/a.ts", "export const a = 2;")
+        self.write("tsconfig.json", json.dumps({"compilerOptions": {
+            "paths": {"@/*": ["src/*"], "shared": ["src/a"]}}}))
+        self.write(".repo-map.json", json.dumps({"aliases": {"@/*": ["other/*"]}}))
+        rows = self.run_cli("deps", "app.ts")["results"]
+        self.assertEqual([row["target"] for row in rows], ["other/a.ts", "src/a.ts"])
+
+    def test_invalid_tsconfig_does_not_break_explicit_aliases(self):
+        self.write("app.ts", "import 'local';\nimport 'outside';")
+        self.write("a.ts", "export const a = 1;")
+        self.write(".repo-map.json", json.dumps({"aliases": {"local": ["a"]}}))
+        for config in ('{', '{"compilerOptions":{"paths":{"outside":["/a","../a"]}}}',
+                       '{"compilerOptions":{"paths":{"outside":"a"}}}'):
+            with self.subTest(config=config):
+                self.write("tsconfig.json", config)
+                rows = self.run_cli("deps", "app.ts")["results"]
+                self.assertEqual([row["target"] for row in rows], ["a.ts", None])
+
     def test_cycles_depth_and_bounded_results(self):
         self.write("a.ts", "import './b';\nexport function same() {}")
         self.write("b.ts", "import './a';\nexport function same() {}")

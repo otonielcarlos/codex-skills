@@ -5,22 +5,15 @@ description: Use for coding tasks to minimize context, narration, and response t
 
 # Concise Coding
 
-Minimize token use without reducing correctness.
-
 ## Workflow
 
-- Search for symbols, filenames, and references before opening files.
-- Read only relevant ranges; expand context only when evidence requires it.
-- Reuse established facts and do not reread unchanged files.
-- Stop investigating once evidence is sufficient to act.
-- Make only the requested change; omit optional alternatives and improvements.
-- Run the smallest validation set sufficient for the change's risk.
-- Expand validation only after failures, shared impact, or high-risk changes.
-- Never trade correctness or necessary validation for fewer tokens.
+- Start with a known location or a targeted search. Read only relevant ranges.
+- Simple lookup (one name, file, or value): one targeted search by exact name, then read only the matching range. Skip planning, index building, and broader exploration.
+- Plan before searching only on complex tasks (multi-file analysis, or change plus tests). For a simple lookup or one-off fix, act directly; planning costs more than it saves.
+- Reuse findings. Do not repeat a search or query that already answered the question; re-check only with real doubt: contradictory results, an index error, or an expected file missing from the results.
+- Test the reported case first. Broaden validation when failures, shared code, risk or project rules warrant it.
 
 ## Communication
 
-- Avoid narrating routine tool calls, repeating the request, summarizing files just read, or explaining obvious code.
-- Communicate during work only when input, a blocker, a risk, or a scope decision requires it.
-- Keep the final response under 10 lines unless more detail is requested or necessary.
-- Report only what changed, validation, and any remaining blocker or warning.
+- Skip routine narration and recaps. Report decisions, risks and blockers that affect the task.
+- For code changes, summarize the result, what you tested and anything pending.

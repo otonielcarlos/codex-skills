@@ -18,11 +18,14 @@ uv run --locked --project <skill> python <skill>/scripts/repo_map.py impact src/
 ```
 
 - Queries automatically refresh `.repo-map/index.sqlite3` in the target project. Use `build <repo>` to inspect coverage without querying.
+- On first use in an unfamiliar project, build the index once and reuse it across questions; queries keep it current incrementally. Do not snapshot or copy the project to preserve it; a frozen copy goes stale.
 - Start with a narrow name or file. Results default to 20; `truncated` indicates omitted matches. Narrow the query before raising `--limit` (maximum 200).
 - `find` searches function, class, method, interface, type and enum names by literal substring. It is not semantic search.
 - `deps` returns direct imports/reexports; `impact` traverses reverse file dependencies. Impact results are candidates to inspect, not proof that a change is safe or that every candidate needs editing.
+- The root `tsconfig.json` supplies `compilerOptions.paths` automatically. Use `.repo-map.json` for overrides or inherited aliases.
 - Check `coverage` and dependency `status`. Unresolved, dynamic, skipped, external and runtime relationships can make impact results incomplete. Use targeted search and source reads to fill those gaps. Do not interpret no matches as proof of no dependencies.
 - The cache excludes source bodies but contains symbol names and import paths. Keep `.repo-map/` out of version control. No source files or Git settings are changed by the indexer.
-- For unsupported languages, known edit locations, or a small one-off lookup, use normal targeted search when building a map would add work.
+- Reserve repo-map for change-impact questions and navigation in large trees. For a direct importer list of one file, or a small one-off lookup, use normal targeted search: building or querying the index costs more than the search. For unsupported languages and known edit locations, also use normal search.
+- Trust a complete index result. Re-verify with targeted search only when `coverage`/`status` shows skipped or unresolved files that could affect the query, or a result contradicts the source; never re-run the whole query as a routine check.
 
 Read [commands and resolution limits](references/commands.md) for aliases, scope, troubleshooting or contributing. Read [token measurement](references/benchmark.md) only when evaluating savings; do not infer token savings from output size or file counts.

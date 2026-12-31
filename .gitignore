@@ -1,3 +1,4 @@
+.context/
 .repo-map/
 __pycache__/
 .venv/
